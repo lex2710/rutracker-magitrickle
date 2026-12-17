@@ -1,0 +1,31 @@
+name: Update RuTracker lists
+on:
+  schedule:
+    - cron: '57 3 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - domains.txt
+      - scripts/update.py
+      - .github/workflows/update-rutracker.yml
+permissions:
+  contents: write
+concurrency:
+  group: rutracker-update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/update.py
+      - name: Publish changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add RuTracker.mtrickle
+          if ! git diff --cached --quiet; then
+            git commit -m "Update RuTracker subscription"
+            git push
+          fi
